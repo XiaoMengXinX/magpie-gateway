@@ -100,7 +100,7 @@ async function readChunks(response) {
   return body.split("\n").filter((line) => line.startsWith("data: {")).map((line) => JSON.parse(line.slice(6)))
 }
 
-test("Cursor preserves the native tool ID across HTTP requests and streams pending and final usage", async () => {
+test("Cursor resumes the native tool ID with Floway's null refusal and streams pending and final usage", async () => {
   const { gateway, runs, results } = await cursorFixture({ calls: true })
   const chat = { model, stream: true, messages: [user], tools: [{ type: "function", function: { name: "audit_echo", parameters: { type: "object" } } }] }
   const first = await gateway.chat(chat, { [session]: "thread" })
@@ -112,7 +112,7 @@ test("Cursor preserves the native tool ID across HTTP requests and streams pendi
   expect(chunks.find((chunk) => chunk.usage).usage).toMatchObject({ total_tokens: 0, magpie_native: { accounting: "pending" } })
 
   const argumentsText = deltas.map((call) => call.function?.arguments ?? "").join("")
-  const assistant = { role: "assistant", content: null, tool_calls: [{ id, type: "function", function: { name, arguments: argumentsText } }] }
+  const assistant = { role: "assistant", content: null, refusal: null, tool_calls: [{ id, type: "function", function: { name, arguments: argumentsText } }] }
   const toolResult = { role: "tool", tool_call_id: id, content: "fixture tool result" }
   const second = await gateway.chat({ ...chat, messages: [user, assistant, toolResult], prompt_cache_key: "thread" }, { [session]: "ignored" })
   expect(second.headers.get(continuity)).toContain("same-run")

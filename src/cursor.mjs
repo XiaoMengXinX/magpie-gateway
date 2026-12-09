@@ -16,7 +16,12 @@ export async function createCursor({ access, apiKey }) {
         handle({ prompt_cache_key: cacheKey, ...chat }, { headers, signal, scopeSession }) {
           const key = typeof cacheKey === "string" ? cacheKey.trim() : ""
           const session = key || headers["x-magpie-cursor-session"]?.trim()
-          return plugin.send(CHAT, chat, signal, scopeSession(session))
+          const messages = Array.isArray(chat.messages) ? chat.messages.map((message) => {
+            if (message?.role !== "assistant" || message.refusal !== null) return message
+            const { refusal, ...assistant } = message
+            return assistant
+          }) : chat.messages
+          return plugin.send(CHAT, { ...chat, messages }, signal, scopeSession(session))
         },
       },
     },
