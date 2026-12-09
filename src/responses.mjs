@@ -4,10 +4,7 @@
 // thinking back as its text.
 import { Buffer } from "node:buffer"
 import { randomBytes } from "node:crypto"
-
-export class RequestError extends Error {
-  status = 400
-}
+import { RequestError } from "./errors.mjs"
 
 const newID = (prefix) => prefix + "_" + randomBytes(12).toString("hex")
 

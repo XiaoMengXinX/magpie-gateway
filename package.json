@@ -1,8 +1,8 @@
 {
-  "name": "magpie-devin-gateway",
+  "name": "magpie-gateway",
   "private": true,
   "type": "module",
-  "description": "OpenAI and Anthropic APIs for one Devin account, built on the magpie-community devin plugin",
+  "description": "OpenAI and Anthropic gateway for Devin, Cursor and Qoder using magpie-community plugins",
   "license": "MIT",
   "engines": { "node": ">=22" },
   "scripts": {

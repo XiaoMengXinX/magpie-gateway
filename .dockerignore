@@ -1,2 +1,13 @@
-.env
-upstream/.git
+**
+!src/
+!src/**
+!test/
+!test/**
+!upstream/
+!upstream/packages/
+!upstream/packages/devin/
+!upstream/packages/devin/**
+!upstream/packages/cursor/
+!upstream/packages/cursor/*
+!upstream/packages/qoder/
+!upstream/packages/qoder/*

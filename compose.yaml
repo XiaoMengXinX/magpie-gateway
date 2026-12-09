@@ -1,7 +1,7 @@
 services:
   gateway:
     build: .
-    image: magpie-devin-gateway:local
+    image: magpie-gateway:local
     # raw: a Devin session token contains `$`, which interpolation would cut off
     env_file:
       - path: .env

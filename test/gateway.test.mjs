@@ -12,6 +12,7 @@ import { createGateway } from "../src/server.mjs"
 const enc = new TextEncoder()
 const dec = new TextDecoder()
 const real = globalThis.fetch
+let savedFetch
 const configs = readFileSync(new URL("../upstream/packages/devin/testdata/model-configs.bin", import.meta.url))
 const SIG = "EqQBCkgIBRABGAIiQL2xYzRvY0RzZWNyZXRzaWduYXR1cmU="
 const USER = 1
@@ -97,7 +98,7 @@ const refused = () => new Response(new Blob([frame(enc.encode(JSON.stringify({ c
 // ---- the stand-in Devin and the gateway ----
 let sent // each GetChatMessage: its headers, whether it went gzipped, its message
 let answer
-globalThis.fetch = async (input, init = {}) => {
+const fixtureFetch = async (input, init = {}) => {
   const url = String(input instanceof Request ? input.url : input)
   if (!url.startsWith("https://server.codeium.com/")) return real(input, init)
   if (url.endsWith("/GetCliModelConfigs")) return new Response(configs)
@@ -111,11 +112,16 @@ globalThis.fetch = async (input, init = {}) => {
 let server
 let base
 beforeAll(async () => {
-  server = createGateway({ apiKey: "gw-key", devin: await createDevin("devin-key") }).listen(0, "127.0.0.1")
+  savedFetch = globalThis.fetch
+  globalThis.fetch = fixtureFetch
+  server = createGateway({ apiKey: "gw-key", adapter: await createDevin("devin-key") }).listen(0, "127.0.0.1")
   await once(server, "listening")
   base = `http://127.0.0.1:${server.address().port}`
 })
-afterAll(() => server.close())
+afterAll(() => {
+  globalThis.fetch = savedFetch
+  server.close()
+})
 beforeEach(() => {
   sent = []
   answer = thoughtThenText

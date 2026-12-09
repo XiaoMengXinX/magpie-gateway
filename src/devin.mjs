@@ -1,30 +1,35 @@
-// The magpie devin plugin, unchanged, as one account: its loader's fetch
-// answers chat completions and Messages requests itself, and its model hooks
-// give the account's list.
 import { DevinAuthPlugin } from "../upstream/packages/devin/index.mjs"
 import pkg from "../upstream/packages/devin/package.json" with { type: "json" }
+import { RequestError } from "./errors.mjs"
+import { CHAT, loadPlugin } from "./plugin.mjs"
+import { fromMessages, toMessages } from "./responses.mjs"
 
-// The loader's fetch picks the API by the URL's path and never sends to it.
-const ORIGIN = "http://devin.plugin"
-
-export const pluginVersion = pkg.version
+const MESSAGES = "/v1/messages"
+function checkPrefill(body) {
+  if (Array.isArray(body.messages) && body.messages.at(-1)?.role === "assistant") {
+    throw new RequestError("the conversation must end with a user message or a tool result; assistant prefill is not supported")
+  }
+  return body
+}
 
 export async function createDevin(key) {
-  const hooks = await DevinAuthPlugin()
-  const auth = key ? { type: "api", key } : undefined
-  // the loader gives no fetch without a key
-  const { fetch: send } = await hooks.auth.loader(async () => auth)
-  const config = {}
-  await hooks.config(config)
-  const provider = config.provider.devin
-  const call = (path) => (body, signal) => send(ORIGIN + path, { method: "POST", body: JSON.stringify(body), signal })
-
+  const plugin = await loadPlugin(await DevinAuthPlugin(), () => key ? { type: "api", key } : undefined)
   return {
-    signedIn: !!send,
-    chat: call("/v1/chat/completions"),
-    messages: call("/v1/messages"),
-    async models() {
-      return Object.values(await hooks.provider.models(provider, { auth }))
+    ...plugin,
+    version: pkg.version,
+    missingAuth: "DEVIN_API_KEY is not set",
+    routes: {
+      [CHAT]: { handle: (body, { signal }) => plugin.send(CHAT, checkPrefill(body), signal) },
+      [MESSAGES]: {
+        format: "anthropic",
+        handle: (body, { signal }) => plugin.send(MESSAGES, checkPrefill(body), signal),
+      },
+      "/v1/responses": {
+        async handle(body, { signal }) {
+          const reply = await plugin.send(MESSAGES, checkPrefill(toMessages(body)), signal)
+          return fromMessages(reply, body)
+        },
+      },
     },
   }
 }
